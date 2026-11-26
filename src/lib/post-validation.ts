@@ -20,6 +20,14 @@ export const postFormSchema = z
     publishedAt: z.string(),
   })
   .superRefine((post, context) => {
+    if (post.intent !== "draft" && post.content.trim().length === 0) {
+      context.addIssue({
+        code: "custom",
+        path: ["content"],
+        message: "Enter content before publishing or scheduling this post.",
+      });
+    }
+
     if (post.intent === "schedule") {
       const parsed = z
         .string()

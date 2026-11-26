@@ -7,6 +7,8 @@ import { z } from "zod";
 import { getDb } from "@/db";
 import { posts } from "@/db/schema";
 import { canEditPost, requireUser } from "@/lib/admin-auth";
+import { getSlugConflictState } from "@/lib/post-action-errors";
+import { getFirstPublishedAt } from "@/lib/post-publication";
 import { isPostSlugLocked } from "@/lib/post-slug-lock";
 import {
   getPostFieldErrors,
@@ -22,21 +24,6 @@ function fieldErrors(
     fieldErrors: getPostFieldErrors(parsedIssues),
     message: "Please correct the highlighted fields.",
   };
-}
-
-function isSlugUniqueViolation(error: unknown) {
-  if (typeof error !== "object" || error === null || !("code" in error)) {
-    return false;
-  }
-
-  const constraint =
-    "constraint_name" in error
-      ? error.constraint_name
-      : "constraint" in error
-        ? error.constraint
-        : undefined;
-
-  return error.code === "23505" && constraint === "posts_slug_unique";
 }
 
 function publicationDate(input: PostFormInput, now: Date): Date | null {
@@ -81,19 +68,14 @@ export async function createPost(
         excerpt: parsed.data.excerpt,
         content: parsed.data.content,
         authorId: user.id,
-        firstPublishedAt: publishedAt,
+        firstPublishedAt: getFirstPublishedAt(null, null, publishedAt),
         publishedAt,
         updatedAt: now,
       })
       .returning();
   } catch (error) {
-    if (isSlugUniqueViolation(error)) {
-      return {
-        fieldErrors: { slug: ["A post with this slug already exists."] },
-        message: "Please choose a different slug.",
-      };
-    }
-
+    const slugConflict = getSlugConflictState(error);
+    if (slugConflict) return slugConflict;
     throw error;
   }
 
@@ -138,8 +120,11 @@ export async function updatePost(
 
   const now = new Date();
   const publishedAt = publicationDate(parsed.data, now);
-  const firstPublishedAt =
-    post.firstPublishedAt ?? post.publishedAt ?? publishedAt;
+  const firstPublishedAt = getFirstPublishedAt(
+    post.firstPublishedAt,
+    post.publishedAt,
+    publishedAt,
+  );
   let updatedPost: typeof posts.$inferSelect;
 
   try {
@@ -157,13 +142,8 @@ export async function updatePost(
       .where(eq(posts.id, post.id))
       .returning();
   } catch (error) {
-    if (isSlugUniqueViolation(error)) {
-      return {
-        fieldErrors: { slug: ["A post with this slug already exists."] },
-        message: "Please choose a different slug.",
-      };
-    }
-
+    const slugConflict = getSlugConflictState(error);
+    if (slugConflict) return slugConflict;
     throw error;
   }
 

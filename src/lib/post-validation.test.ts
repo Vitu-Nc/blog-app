@@ -34,6 +34,39 @@ describe("isPostSlugLocked", () => {
         false,
       );
     });
+
+    it("requires non-empty content when publishing or scheduling", () => {
+      for (const intent of ["publish", "schedule"]) {
+        const result = validatePostForm(
+          formWith(intent, new Date(Date.now() + 60_000).toISOString()),
+        );
+        assert.equal(result.success, true);
+
+        const emptyContent = formWith(
+          intent,
+          new Date(Date.now() + 60_000).toISOString(),
+        );
+        emptyContent.set("content", "  \n ");
+        const emptyResult = validatePostForm(emptyContent);
+        assert.equal(emptyResult.success, false);
+        if (!emptyResult.success) {
+          assert.ok(
+            emptyResult.error.issues.some(
+              (issue) =>
+                issue.path[0] === "content" &&
+                issue.message ===
+                  "Enter content before publishing or scheduling this post.",
+            ),
+          );
+        }
+      }
+    });
+
+    it("allows empty content for drafts", () => {
+      const formData = formWith("draft", "");
+      formData.set("content", "  \n ");
+      assert.equal(validatePostForm(formData).success, true);
+    });
   });
 
   it("locks the slug once it has ever been published", () => {
