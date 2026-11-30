@@ -5,6 +5,7 @@ import { PostForm } from "@/app/admin/post-form";
 import { getDb } from "@/db";
 import { posts } from "@/db/schema";
 import { canEditPost, requireUser } from "@/lib/admin-auth";
+import { isValidPostId } from "@/lib/post-id";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +24,10 @@ type EditPostPageProps = {
 export default async function EditPostPage({ params }: EditPostPageProps) {
   const user = await requireUser();
   const { id } = await params;
+  if (!isValidPostId(id)) {
+    notFound();
+  }
+
   const [post] = await getDb()
     .select()
     .from(posts)

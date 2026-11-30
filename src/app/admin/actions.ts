@@ -8,6 +8,7 @@ import { getDb } from "@/db";
 import { posts } from "@/db/schema";
 import { canEditPost, requireUser } from "@/lib/admin-auth";
 import { getSlugConflictState } from "@/lib/post-action-errors";
+import { isValidPostId } from "@/lib/post-id";
 import { getFirstPublishedAt } from "@/lib/post-publication";
 import { isPostSlugLocked } from "@/lib/post-slug-lock";
 import {
@@ -89,11 +90,8 @@ export async function updatePost(
   formData: FormData,
 ): Promise<PostActionState> {
   const user = await requireUser();
-  if (!z.uuid().safeParse(postId).success) {
-    return {
-      fieldErrors: {},
-      message: "Post not found or you are not allowed to edit it.",
-    };
+  if (!isValidPostId(postId)) {
+    notFound();
   }
 
   const [post] = await getDb()
@@ -156,7 +154,7 @@ export async function deletePost(
   formData: FormData,
 ): Promise<never> {
   const user = await requireUser();
-  if (!z.uuid().safeParse(postId).success) {
+  if (!isValidPostId(postId)) {
     notFound();
   }
 
