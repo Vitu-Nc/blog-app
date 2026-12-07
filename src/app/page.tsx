@@ -16,11 +16,10 @@ export default async function HomePage() {
           Notes &amp; essays
         </p>
         <h1 className="text-fg font-serif text-5xl leading-tight tracking-tight sm:text-6xl">
-          A Personal Blog
+          Blog Malawi
         </h1>
         <p className="text-muted mt-5 max-w-xl text-lg leading-8">
-          Thoughts on making things, paying attention, and everything in
-          between.
+          Stories and ideas from Malawi.
         </p>
       </header>
 

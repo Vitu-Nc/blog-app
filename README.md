@@ -1,6 +1,6 @@
-# Personal Blog
+# Blog Malawi
 
-A read-only personal blog built with Next.js App Router, TypeScript, Tailwind CSS, PostgreSQL, and Drizzle ORM.
+A read-only blog built with Next.js App Router, TypeScript, Tailwind CSS, PostgreSQL, and Drizzle ORM.
 
 ## Getting started
 

@@ -59,7 +59,7 @@ export async function generateMetadata({
       title: post.title,
       description: post.excerpt,
       url: postUrl,
-      siteName: "A Personal Blog",
+      siteName: "Blog Malawi",
       publishedTime: post.publishedAt.toISOString(),
       modifiedTime: post.updatedAt.toISOString(),
     },
@@ -93,6 +93,11 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
     datePublished: post.publishedAt.toISOString(),
     dateModified: post.updatedAt.toISOString(),
     mainEntityOfPage: postUrl.toString(),
+    isPartOf: {
+      "@type": "WebSite",
+      name: "Blog Malawi",
+      url: getSiteUrl().toString(),
+    },
   };
 
   return (
