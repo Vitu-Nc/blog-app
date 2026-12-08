@@ -1,6 +1,6 @@
 "use server";
 
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
@@ -9,6 +9,15 @@ import { posts } from "@/db/schema";
 import { canEditPost, requireUser } from "@/lib/admin-auth";
 import { getSlugConflictState } from "@/lib/post-action-errors";
 import { isValidPostId } from "@/lib/post-id";
+import {
+  createAutosaveInsertValues,
+  createAutosaveUpdateValues,
+  createDraftAutosaveFormData,
+  getAutosavePublishedState,
+  getAutosavePostGuardState,
+  getAutosaveSlugConflictState,
+  getAutosaveValidationState,
+} from "@/lib/post-autosave";
 import { getFirstPublishedAt } from "@/lib/post-publication";
 import { isPostSlugLocked } from "@/lib/post-slug-lock";
 import {
@@ -82,6 +91,89 @@ export async function createPost(
 
   revalidatePostPaths(post.slug);
   redirect(`/admin/${post.id}`);
+}
+
+export async function autosavePost(postId: string | null, formData: FormData) {
+  const user = await requireUser();
+  if (postId !== null && !isValidPostId(postId)) {
+    notFound();
+  }
+
+  const [loadedPost] = postId
+    ? await getDb().select().from(posts).where(eq(posts.id, postId)).limit(1)
+    : [null];
+  const post = loadedPost ?? null;
+  if (postId !== null) {
+    const rejection = getAutosavePostGuardState(post, canEditPost(user, post));
+    if (rejection) return rejection;
+  }
+
+  const parsed = validatePostForm(createDraftAutosaveFormData(formData));
+  if (!parsed.success) {
+    return getAutosaveValidationState(
+      getPostFieldErrors(parsed.error.issues),
+      "Please correct the highlighted fields before autosaving.",
+    );
+  }
+
+  const { title, slug, excerpt, content } = parsed.data;
+  const now = new Date();
+
+  try {
+    if (post) {
+      const [updatedPost] = await getDb()
+        .update(posts)
+        .set(createAutosaveUpdateValues({ title, slug, excerpt, content }, now))
+        .where(and(eq(posts.id, post.id), isNull(posts.publishedAt)))
+        .returning({ id: posts.id, updatedAt: posts.updatedAt });
+
+      if (!updatedPost) {
+        const [latestPost] = await getDb()
+          .select()
+          .from(posts)
+          .where(eq(posts.id, post.id))
+          .limit(1);
+        const latestRejection = getAutosavePostGuardState(
+          latestPost ?? null,
+          canEditPost(user, latestPost ?? null),
+        );
+        return latestRejection ?? getAutosavePublishedState(post.id);
+      }
+
+      revalidatePath("/admin");
+      return {
+        status: "saved" as const,
+        postId: updatedPost.id,
+        savedAt: updatedPost.updatedAt.toISOString(),
+        fieldErrors: {},
+        message: null,
+      };
+    }
+
+    const [createdPost] = await getDb()
+      .insert(posts)
+      .values(
+        createAutosaveInsertValues(
+          { title, slug, excerpt, content },
+          user.id,
+          now,
+        ),
+      )
+      .returning({ id: posts.id, updatedAt: posts.updatedAt });
+
+    revalidatePath("/admin");
+    return {
+      status: "saved" as const,
+      postId: createdPost.id,
+      savedAt: createdPost.updatedAt.toISOString(),
+      fieldErrors: {},
+      message: null,
+    };
+  } catch (error) {
+    const conflict = getAutosaveSlugConflictState(getSlugConflictState(error));
+    if (conflict) return conflict;
+    throw error;
+  }
 }
 
 export async function updatePost(
