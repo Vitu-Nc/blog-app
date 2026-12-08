@@ -21,6 +21,7 @@ import {
   createSingleFlight,
   shouldSkipAutosaveForTitle,
 } from "@/lib/post-autosave";
+import { wrapMarkdownSelection } from "@/lib/markdown-formatting";
 import type { AutosaveActionState } from "@/lib/post-autosave";
 import type { PostActionState } from "@/lib/post-validation";
 import { isPostSlugLocked } from "@/lib/post-slug-lock";
@@ -188,18 +189,25 @@ export function PostForm({ post }: PostFormProps) {
     let selectionEnd = end;
 
     if (command === "bold" || command === "italic" || command === "link") {
-      const wrapper =
-        command === "bold"
-          ? ["**", "**"]
-          : command === "italic"
-            ? ["*", "*"]
-            : ["[", "](https://)"];
-      const text = selected || (command === "link" ? "link text" : "text");
-      const replacement = `${wrapper[0]}${text}${wrapper[1]}`;
-      setContent(`${before}${replacement}${after}`);
+      if (command === "link") {
+        const text = selected || "link text";
+        const replacement = `[${text}](https://)`;
+        setContent(`${before}${replacement}${after}`);
+        selectionStart = start + 1;
+        selectionEnd = selectionStart + text.length;
+      } else {
+        const wrapped = wrapMarkdownSelection(
+          content,
+          start,
+          end,
+          command === "bold" ? "**" : "*",
+          command === "bold" ? "bold text" : "italic text",
+        );
+        setContent(wrapped.value);
+        selectionStart = wrapped.selectionStart;
+        selectionEnd = wrapped.selectionEnd;
+      }
       markChanged();
-      selectionStart = start + wrapper[0].length;
-      selectionEnd = selectionStart + text.length;
     } else {
       const prefix =
         command === "heading"
@@ -494,24 +502,25 @@ export function PostForm({ post }: PostFormProps) {
               >
                 {(
                   [
-                    ["bold", "Bold", "B"],
-                    ["italic", "Italic", "I"],
-                    ["heading", "Heading", "H"],
-                    ["link", "Link", "Link"],
-                    ["bullets", "Bulleted list", "List"],
-                    ["numbered", "Numbered list", "1."],
-                    ["quote", "Quote", "Quote"],
+                    ["bold", "Bold"],
+                    ["italic", "Italic"],
+                    ["heading", "Heading"],
+                    ["link", "Link"],
+                    ["bullets", "Bulleted list"],
+                    ["numbered", "Numbered list"],
+                    ["quote", "Quote"],
                   ] as const
-                ).map(([command, label, text]) => (
+                ).map(([command, label]) => (
                   <button
                     key={command}
                     type="button"
                     aria-label={label}
                     title={label}
+                    onMouseDown={(event) => event.preventDefault()}
                     onClick={() => insertMarkdown(command)}
-                    className="border-border bg-bg text-fg min-h-11 min-w-11 rounded-md border px-3 text-base font-medium"
+                    className="border-border bg-bg text-fg min-h-11 min-w-11 shrink-0 rounded-md border px-3 text-base font-medium"
                   >
-                    {text}
+                    {label}
                   </button>
                 ))}
               </div>
