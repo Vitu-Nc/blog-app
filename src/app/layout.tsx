@@ -6,8 +6,8 @@ import { getSiteUrl } from "@/lib/site-url";
 import { themeBootstrapScript } from "@/lib/theme";
 import "./globals.css";
 
-const siteName = "A Personal Blog";
-const description = "Notes on the things worth noticing.";
+const siteName = "Blog Malawi";
+const description = "Stories and ideas from Malawi.";
 
 export const metadata: Metadata = {
   metadataBase: getSiteUrl(),

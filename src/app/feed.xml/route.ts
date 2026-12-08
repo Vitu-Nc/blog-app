@@ -36,9 +36,9 @@ export async function GET() {
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0">
   <channel>
-    <title>A Personal Blog</title>
+    <title>Blog Malawi</title>
     <link>${escapeXml(siteUrl.toString())}</link>
-    <description>Notes on the things worth noticing.</description>
+    <description>Stories and ideas from Malawi.</description>
     <language>en</language>
     ${items}
   </channel>
