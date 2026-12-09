@@ -93,6 +93,18 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
     datePublished: post.publishedAt.toISOString(),
     dateModified: post.updatedAt.toISOString(),
     mainEntityOfPage: postUrl.toString(),
+    ...(post.author
+      ? {
+          author: {
+            "@type": "Person",
+            name: post.author.displayName,
+            url: new URL(
+              `/authors/${encodeURIComponent(post.author.slug)}`,
+              getSiteUrl(),
+            ).toString(),
+          },
+        }
+      : {}),
     isPartOf: {
       "@type": "WebSite",
       name: "Blog Malawi",
@@ -129,6 +141,17 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
             })}
           </time>
           <p className="text-muted mt-2 text-sm">{readingMinutes} min read</p>
+          {post.author && (
+            <p className="text-muted mt-2 text-sm">
+              By{" "}
+              <Link
+                href={`/authors/${encodeURIComponent(post.author.slug)}`}
+                className="text-accent underline-offset-4 hover:underline focus-visible:underline"
+              >
+                {post.author.displayName}
+              </Link>
+            </p>
+          )}
           <h1 className="text-fg mt-4 font-serif text-4xl leading-tight tracking-tight sm:text-5xl">
             {post.title}
           </h1>

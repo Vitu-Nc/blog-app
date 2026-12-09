@@ -1,16 +1,8 @@
 import { getPublishedPosts } from "@/lib/posts";
+import { escapeXml, getRssCreatorXml } from "@/lib/rss";
 import { getSiteUrl } from "@/lib/site-url";
 
 export const revalidate = 3600;
-
-function escapeXml(value: string) {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&apos;");
-}
 
 export async function GET() {
   const siteUrl = getSiteUrl();
@@ -22,19 +14,20 @@ export async function GET() {
         siteUrl,
       ).toString();
       const urlXml = escapeXml(postUrl);
+      const authorXml = getRssCreatorXml(post.author?.displayName ?? null);
 
       return `<item>
   <title>${escapeXml(post.title)}</title>
   <link>${urlXml}</link>
   <guid isPermaLink="true">${urlXml}</guid>
   <description>${escapeXml(post.excerpt)}</description>
-  <pubDate>${escapeXml(post.publishedAt.toUTCString())}</pubDate>
+${authorXml ? `  ${authorXml}\n` : ""}  <pubDate>${escapeXml(post.publishedAt.toUTCString())}</pubDate>
 </item>`;
     })
     .join("\n");
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<rss version="2.0">
+<rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/">
   <channel>
     <title>Blog Malawi</title>
     <link>${escapeXml(siteUrl.toString())}</link>

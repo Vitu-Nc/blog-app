@@ -15,6 +15,8 @@ The homepage and post pages use 60-second ISR. Production builds statically rend
 
 Post content is rendered as Markdown with GitHub Flavored Markdown support. Raw HTML is not enabled, and rendered Markdown is sanitized. RSS is available at `/feed.xml`; the sitemap and feed include published posts only.
 
+Published posts link to public author pages at `/authors/<slug>`. Author pages and post attribution are shown only for active users.
+
 ## Reader themes
 
 The theme picker offers System, Default, Dark, Sepia, and Custom. System follows the device color-scheme preference; other choices are saved in the browser's local storage. Custom asks only for a background color and automatically derives readable foreground and muted colors. No account or database setting is involved.
@@ -52,6 +54,8 @@ Apply the new checked-in user/role migration with `npm run db:migrate` when read
 Authors can manage only their own posts; admins can manage all posts. A slug becomes read-only once a post is scheduled or published and remains locked if the post is later changed back to a draft. Scheduling locks the slug immediately, before the scheduled time. Publish dates are interpreted in the browser's local timezone and submitted as ISO timestamps.
 
 The post-management schema addition is in [`drizzle/0002_great_puck.sql`](./drizzle/0002_great_puck.sql). Apply migrations manually when ready; the app does not run migrations or seeds.
+
+The author lookup index is added by the generated migration in `drizzle/`; apply it manually when ready.
 
 ## Database commands
 
