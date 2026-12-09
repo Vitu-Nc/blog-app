@@ -22,6 +22,13 @@
       "when": 1795032038394,
       "tag": "0002_great_puck",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796814431817,
+      "tag": "0003_glossy_earthquake",
+      "breakpoints": true
     }
   ]
 }

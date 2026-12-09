@@ -44,6 +44,17 @@ export default async function HomePage() {
                       timeZone: "UTC",
                     })}
                   </time>
+                  {post.author && (
+                    <p className="text-muted mt-1 text-sm">
+                      By{" "}
+                      <Link
+                        href={`/authors/${encodeURIComponent(post.author.slug)}`}
+                        className="text-accent underline-offset-4 hover:underline focus-visible:underline"
+                      >
+                        {post.author.displayName}
+                      </Link>
+                    </p>
+                  )}
                   <h3 className="text-fg mt-2 font-serif text-2xl leading-snug">
                     <Link
                       href={`/blog/${post.slug}`}
