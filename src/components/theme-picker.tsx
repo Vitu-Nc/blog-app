@@ -129,13 +129,13 @@ export function ThemePicker() {
             type="button"
             aria-pressed={choice === preset.choice}
             onClick={() => setTheme(preset.choice)}
-            className="text-muted hover:bg-border/50 aria-pressed:bg-fg aria-pressed:text-bg rounded-md px-2 py-1"
+            className="text-muted hover:bg-border/50 aria-pressed:bg-fg aria-pressed:text-bg min-h-11 min-w-11 rounded-md px-3 py-2"
           >
             {preset.label}
           </button>
         ))}
       </fieldset>
-      <label className="text-muted flex items-center gap-2 rounded-md px-2 py-1">
+      <label className="text-muted flex min-h-11 items-center gap-2 rounded-md px-3 py-2">
         <span>Custom</span>
         <input
           type="color"
@@ -147,7 +147,7 @@ export function ThemePicker() {
               updateCustomBackground(customBackground);
             }
           }}
-          className="h-7 w-8 cursor-pointer rounded border-0 bg-transparent p-0"
+          className="h-11 w-11 cursor-pointer rounded border-0 bg-transparent p-0"
         />
       </label>
       {storageError && (

@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ThemePicker } from "@/components/theme-picker";
 import { getSiteUrl } from "@/lib/site-url";
 import { themeBootstrapScript } from "@/lib/theme";
 import "./globals.css";
@@ -43,22 +42,38 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           Skip to content
         </a>
         <header className="border-border border-b">
-          <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-6 py-4 sm:px-10">
-            <div className="flex items-center justify-between gap-4">
+          <div className="mx-auto flex w-full max-w-5xl items-center gap-2 px-4 py-2 sm:px-10 sm:py-3">
+            <div className="flex min-w-0 flex-1 items-center justify-between gap-1 sm:gap-4">
               <Link
                 href="/"
-                className="text-fg font-serif text-lg font-semibold tracking-tight"
+                className="text-fg flex min-h-11 shrink-0 items-center font-serif text-lg font-semibold tracking-tight"
               >
                 {siteName}
               </Link>
-              <Link
-                href="/feed.xml"
-                className="text-accent text-sm font-medium underline-offset-4 hover:underline"
+              <nav
+                aria-label="Primary navigation"
+                className="flex min-w-0 items-center justify-end gap-1 sm:gap-2"
               >
-                RSS feed
-              </Link>
+                <Link
+                  href="/"
+                  className="text-fg flex min-h-11 min-w-11 items-center justify-center rounded-md px-2 text-sm font-medium underline-offset-4 hover:underline focus-visible:underline"
+                >
+                  Home
+                </Link>
+                <Link
+                  href="/settings"
+                  className="text-fg flex min-h-11 items-center justify-center rounded-md px-2 text-sm font-medium underline-offset-4 hover:underline focus-visible:underline"
+                >
+                  Settings
+                </Link>
+                <Link
+                  href="/feed.xml"
+                  className="text-accent flex min-h-11 items-center justify-center rounded-md px-2 text-sm font-medium underline-offset-4 hover:underline focus-visible:underline"
+                >
+                  RSS
+                </Link>
+              </nav>
             </div>
-            <ThemePicker />
           </div>
         </header>
         {children}
