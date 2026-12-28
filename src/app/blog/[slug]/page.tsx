@@ -166,6 +166,14 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
             {post.content}
           </ReactMarkdown>
         </div>
+        <p className="border-border mt-10 border-t pt-5 text-sm">
+          <Link
+            href={`/report/${encodeURIComponent(post.slug)}`}
+            className="text-accent underline-offset-4 hover:underline focus-visible:underline"
+          >
+            Report this post
+          </Link>
+        </p>
       </article>
     </main>
   );

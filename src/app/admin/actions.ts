@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq, isNull } from "drizzle-orm";
+import { and, count, eq, gte, isNull, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
@@ -20,6 +20,10 @@ import {
 } from "@/lib/post-autosave";
 import { getFirstPublishedAt } from "@/lib/post-publication";
 import { isPostSlugLocked } from "@/lib/post-slug-lock";
+import {
+  POST_CREATIONS_PER_USER_PER_DAY,
+  isRateLimitReached,
+} from "@/lib/moderation";
 import {
   getPostFieldErrors,
   validatePostForm,
@@ -54,6 +58,10 @@ function revalidatePostPaths(...slugs: string[]) {
   revalidatePath("/admin");
 }
 
+function getDayAgo(now: Date) {
+  return new Date(now.getTime() - 24 * 60 * 60 * 1000);
+}
+
 export async function createPost(
   _previousState: PostActionState,
   formData: FormData,
@@ -70,19 +78,50 @@ export async function createPost(
   let post: typeof posts.$inferSelect;
 
   try {
-    [post] = await getDb()
-      .insert(posts)
-      .values({
-        title: parsed.data.title,
-        slug: parsed.data.slug,
-        excerpt: parsed.data.excerpt,
-        content: parsed.data.content,
-        authorId: user.id,
-        firstPublishedAt: getFirstPublishedAt(null, null, publishedAt),
-        publishedAt,
-        updatedAt: now,
-      })
-      .returning();
+    const result = await getDb().transaction(async (tx) => {
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${user.id}))`);
+      const [recentCreations] = await tx
+        .select({ value: count() })
+        .from(posts)
+        .where(
+          and(
+            eq(posts.authorId, user.id),
+            gte(posts.createdAt, getDayAgo(now)),
+          ),
+        );
+      if (
+        isRateLimitReached(
+          recentCreations.value,
+          POST_CREATIONS_PER_USER_PER_DAY,
+        )
+      ) {
+        return { limited: true as const };
+      }
+
+      const [createdPost] = await tx
+        .insert(posts)
+        .values({
+          title: parsed.data.title,
+          slug: parsed.data.slug,
+          excerpt: parsed.data.excerpt,
+          content: parsed.data.content,
+          authorId: user.id,
+          firstPublishedAt: getFirstPublishedAt(null, null, publishedAt),
+          publishedAt,
+          updatedAt: now,
+        })
+        .returning();
+      return { limited: false as const, post: createdPost };
+    });
+    if (result.limited) {
+      return {
+        fieldErrors: {
+          title: ["Daily post creation limit reached. Try again tomorrow."],
+        },
+        message: "You have reached the daily post creation limit.",
+      };
+    }
+    post = result.post;
   } catch (error) {
     const slugConflict = getSlugConflictState(error);
     if (slugConflict) return slugConflict;
@@ -150,22 +189,50 @@ export async function autosavePost(postId: string | null, formData: FormData) {
       };
     }
 
-    const [createdPost] = await getDb()
-      .insert(posts)
-      .values(
-        createAutosaveInsertValues(
-          { title, slug, excerpt, content },
-          user.id,
-          now,
-        ),
-      )
-      .returning({ id: posts.id, updatedAt: posts.updatedAt });
+    const result = await getDb().transaction(async (tx) => {
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${user.id}))`);
+      const [recentCreations] = await tx
+        .select({ value: count() })
+        .from(posts)
+        .where(
+          and(
+            eq(posts.authorId, user.id),
+            gte(posts.createdAt, getDayAgo(now)),
+          ),
+        );
+      if (
+        isRateLimitReached(
+          recentCreations.value,
+          POST_CREATIONS_PER_USER_PER_DAY,
+        )
+      ) {
+        return { limited: true as const };
+      }
+
+      const [createdPost] = await tx
+        .insert(posts)
+        .values(
+          createAutosaveInsertValues(
+            { title, slug, excerpt, content },
+            user.id,
+            now,
+          ),
+        )
+        .returning({ id: posts.id, updatedAt: posts.updatedAt });
+      return { limited: false as const, post: createdPost };
+    });
+    if (result.limited) {
+      return getAutosaveValidationState(
+        { title: ["Daily post creation limit reached. Try again tomorrow."] },
+        "You have reached the daily post creation limit.",
+      );
+    }
 
     revalidatePath("/admin");
     return {
       status: "saved" as const,
-      postId: createdPost.id,
-      savedAt: createdPost.updatedAt.toISOString(),
+      postId: result.post.id,
+      savedAt: result.post.updatedAt.toISOString(),
       fieldErrors: {},
       message: null,
     };

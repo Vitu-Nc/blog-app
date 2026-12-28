@@ -1,10 +1,14 @@
-import { and, desc, eq, isNotNull, lte } from "drizzle-orm";
+import { and, desc, eq, isNotNull, isNull, lte, or } from "drizzle-orm";
 import { getDb } from "@/db";
 import { posts, users } from "@/db/schema";
-import { getPublicAuthorAttribution } from "@/lib/authors";
+import { isPublicPostAuthorVisible } from "@/lib/moderation";
 
 function publishedAtFilter() {
   return and(isNotNull(posts.publishedAt), lte(posts.publishedAt, new Date()));
+}
+
+function visibleAuthorFilter() {
+  return or(isNull(users.id), eq(users.status, "active"));
 }
 
 export async function getPublishedPosts() {
@@ -17,27 +21,26 @@ export async function getPublishedPosts() {
       publishedAt: posts.publishedAt,
       authorName: users.displayName,
       authorSlug: users.slug,
+      authorStatus: users.status,
     })
     .from(posts)
-    .leftJoin(
-      users,
-      and(eq(posts.authorId, users.id), eq(users.status, "active")),
-    )
-    .where(publishedAtFilter())
+    .leftJoin(users, eq(posts.authorId, users.id))
+    .where(and(publishedAtFilter(), visibleAuthorFilter()))
     .orderBy(desc(posts.publishedAt));
 
   return publishedPosts.flatMap(
-    ({ publishedAt, authorName, authorSlug, ...post }) =>
+    ({ publishedAt, authorName, authorSlug, authorStatus, ...post }) =>
       publishedAt
         ? [
             {
               ...post,
               publishedAt,
-              author: getPublicAuthorAttribution(
-                authorName && authorSlug
+              author:
+                isPublicPostAuthorVisible(authorStatus) &&
+                authorName &&
+                authorSlug
                   ? { displayName: authorName, slug: authorSlug }
                   : null,
-              ),
             },
           ]
         : [],
@@ -48,7 +51,8 @@ export async function getPublishedSlugs() {
   return await getDb()
     .select({ slug: posts.slug })
     .from(posts)
-    .where(publishedAtFilter());
+    .leftJoin(users, eq(posts.authorId, users.id))
+    .where(and(publishedAtFilter(), visibleAuthorFilter()));
 }
 
 export async function getPublishedPostBySlug(slug: string) {
@@ -63,25 +67,24 @@ export async function getPublishedPostBySlug(slug: string) {
       updatedAt: posts.updatedAt,
       authorName: users.displayName,
       authorSlug: users.slug,
+      authorStatus: users.status,
     })
     .from(posts)
-    .leftJoin(
-      users,
-      and(eq(posts.authorId, users.id), eq(users.status, "active")),
+    .leftJoin(users, eq(posts.authorId, users.id))
+    .where(
+      and(eq(posts.slug, slug), publishedAtFilter(), visibleAuthorFilter()),
     )
-    .where(and(eq(posts.slug, slug), publishedAtFilter()))
     .limit(1);
 
   if (!post?.publishedAt) return undefined;
 
-  const { publishedAt, authorName, authorSlug, ...rest } = post;
+  const { publishedAt, authorName, authorSlug, authorStatus, ...rest } = post;
   return {
     ...rest,
     publishedAt,
-    author: getPublicAuthorAttribution(
-      authorName && authorSlug
+    author:
+      isPublicPostAuthorVisible(authorStatus) && authorName && authorSlug
         ? { displayName: authorName, slug: authorSlug }
         : null,
-    ),
   };
 }

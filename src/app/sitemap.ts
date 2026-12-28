@@ -15,6 +15,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       url: siteUrl.toString(),
       changeFrequency: "weekly",
     },
+    {
+      url: new URL("/terms", siteUrl).toString(),
+      changeFrequency: "yearly",
+    },
+    {
+      url: new URL("/privacy", siteUrl).toString(),
+      changeFrequency: "yearly",
+    },
     ...publishedPosts.map(({ slug }) => ({
       url: new URL(`/blog/${encodeURIComponent(slug)}`, siteUrl).toString(),
       changeFrequency: "monthly" as const,

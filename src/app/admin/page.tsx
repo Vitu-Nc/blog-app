@@ -53,13 +53,29 @@ export default async function AdminPage() {
           <h1 className="text-fg font-serif text-4xl">Manage posts</h1>
           <p className="text-muted mt-3">Signed in as {user.email}</p>
         </div>
-        <div className="flex flex-col gap-3 sm:flex-row">
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
           <Link
             href="/admin/new"
             className="bg-fg text-bg flex min-h-12 items-center justify-center rounded-md px-5 py-3 text-center font-medium"
           >
             New post
           </Link>
+          {user.role === "admin" && (
+            <>
+              <Link
+                href="/admin/users"
+                className="border-border flex min-h-12 items-center justify-center rounded-md border px-5 py-3 font-medium"
+              >
+                Users
+              </Link>
+              <Link
+                href="/admin/reports"
+                className="border-border flex min-h-12 items-center justify-center rounded-md border px-5 py-3 font-medium"
+              >
+                Reports
+              </Link>
+            </>
+          )}
           <AdminSignOutButton />
         </div>
       </header>

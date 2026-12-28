@@ -31,6 +31,7 @@ Sign-in uses Auth.js with JWT sessions and GitHub/Google OAuth. Verified provide
 - `AUTH_GITHUB_ID` and `AUTH_GITHUB_SECRET`: the GitHub OAuth app client ID and secret.
 - `AUTH_GOOGLE_ID` and `AUTH_GOOGLE_SECRET`: the Google OAuth client ID and secret.
 - `ADMIN_EMAILS`: comma-separated allowed email addresses; matching is case-insensitive.
+- `REPORT_IP_SALT`: a long, private random value used to hash reporter IP addresses for rate limiting. Set it in local and production environments; report submissions fail closed if it is missing.
 - `NEXTAUTH_URL`: `http://localhost:3000` locally and `https://blog-app-rust-seven-88.vercel.app` in production.
 
 Create a GitHub OAuth app under **Settings → Developer settings → OAuth Apps**. GitHub OAuth apps have one callback URL each, so create one app for local development and another for production. Set each app's homepage and callback URL to the matching environment:
@@ -48,6 +49,10 @@ Create Google OAuth credentials in Google Cloud Console under **APIs & Services 
 Add only trusted email addresses to `ADMIN_EMAILS`. Google sign-in requires Google's `email_verified` claim, and GitHub sign-in requires a verified primary email. Emails are stored lowercase. User slugs are generated from display names, made unique with numeric suffixes, and avoid reserved routes. On an admin's first active sign-in, existing posts without an author are assigned to that admin. In production, authentication fails with a clear configuration error if `AUTH_SECRET` or a non-empty `ADMIN_EMAILS` is missing.
 
 Apply the new checked-in user/role migration with `npm run db:migrate` when ready. This migration adds the user table and nullable post-author reference; it does not run automatically during sign-in.
+
+## Moderation
+
+Administrators can disable or re-enable users and review open post reports from `/admin`. Disabled authors' posts remain stored and become visible again if their account is re-enabled. Readers can report a published post; only a salted IP hash is retained for rate limiting. Review and edit the placeholder [Terms](/terms) and [Privacy](/privacy) pages before using them as final policies; they are not legal advice.
 
 ## Admin post management
 

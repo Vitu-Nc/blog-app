@@ -58,6 +58,10 @@ export async function getPublishedPostsByAuthor(authorId: string) {
       publishedAt: posts.publishedAt,
     })
     .from(posts)
+    .innerJoin(
+      users,
+      and(eq(posts.authorId, users.id), eq(users.status, "active")),
+    )
     .where(
       and(
         eq(posts.authorId, authorId),

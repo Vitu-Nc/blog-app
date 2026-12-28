@@ -77,6 +77,25 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           </div>
         </header>
         {children}
+        <footer className="border-border border-t">
+          <nav
+            aria-label="Legal information"
+            className="mx-auto flex w-full max-w-5xl flex-wrap gap-4 px-4 py-5 sm:px-10"
+          >
+            <Link
+              href="/terms"
+              className="text-muted inline-flex min-h-11 items-center underline-offset-4 hover:underline focus-visible:underline"
+            >
+              Terms
+            </Link>
+            <Link
+              href="/privacy"
+              className="text-muted inline-flex min-h-11 items-center underline-offset-4 hover:underline focus-visible:underline"
+            >
+              Privacy
+            </Link>
+          </nav>
+        </footer>
       </body>
     </html>
   );
