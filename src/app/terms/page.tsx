@@ -26,14 +26,23 @@ export default function TermsPage() {
         </p>
         <p>
           To request review or removal of content, use the report link on the
-          post or contact the site administrators with the post URL and reason
-          for your request. Reports are reviewed by an administrator; submitting
-          one does not guarantee removal.
+          post, or email{" "}
+          <a
+            href="mailto:blogmalawimdubz@gmail.com"
+            className="text-accent underline-offset-4 hover:underline focus-visible:underline"
+          >
+            blogmalawimdubz@gmail.com
+          </a>{" "}
+          with the post URL and the reason for your request. Reports are
+          reviewed by an administrator; submitting one does not guarantee
+          removal.
         </p>
+        {/* OPTIONAL: keep only if authors can really delete their own posts. */}
         <p>
-          These terms are a draft for this community and should be reviewed and
-          adapted before being treated as final.
+          Authors keep the rights to what they write. By publishing here, you
+          allow the site to display your work.
         </p>
+        <p>Last updated: 29 December 2026.</p>
       </div>
     </main>
   );
