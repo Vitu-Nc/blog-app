@@ -14,25 +14,40 @@ export default function PrivacyPage() {
       <div className="text-muted mt-8 space-y-6 leading-7">
         <p>
           Blog Malawi stores account email addresses and display names to
-          provide sign-in and author attribution. It stores posts and the
-          information needed to manage them. Reports may contain a reason,
-          optional details, and an optional contact email. A salted hash of the
-          reporter&apos;s IP address is retained to enforce report limits; the
-          raw IP address is not stored by the reporting feature.
+          provide sign-in and author attribution. Your display name and any
+          posts you publish are shown publicly. Your email address is visible
+          only to site administrators. The site also stores drafts and the
+          information needed to manage posts.
         </p>
         <p>
-          Cookies are used for sign-in and to remember your theme preference.
-          The theme choice is saved in this browser. The site does not use
-          cookies for advertising.
+          Reports may contain a reason, optional details, and an optional
+          contact email. Report information is visible only to administrators.
+          A salted hash of the reporter&apos;s IP address is retained to
+          enforce report limits; the raw IP address is not stored by the
+          reporting feature.
         </p>
         <p>
-          Access to account and report information is limited to administrators.
+          A cookie is used to keep you signed in. Your theme preference is
+          saved in this browser&apos;s local storage, not in a cookie. The site
+          does not use cookies for advertising.
         </p>
         <p>
-          This is placeholder privacy information for a Malawi-based community
-          blog, not legal advice. The site owner must review and edit it to
-          reflect actual practices and applicable requirements before launch.
+          Sign-in is provided by Google and GitHub. The site is hosted on
+          Vercel and its data is stored with Neon. These services process data
+          on the site&apos;s behalf and may keep their own technical logs.
         </p>
+        <p>
+          To ask what data the site holds about you, or to have it corrected or
+          deleted, email{" "}
+          <a
+            href="mailto:blogmalawimdubz@gmail.com"
+            className="text-accent underline-offset-4 hover:underline focus-visible:underline"
+          >
+            blogmalawimdubz@gmail.com
+          </a>
+          .
+        </p>
+        <p>Last updated: 29 December 2026.</p>
       </div>
     </main>
   );
