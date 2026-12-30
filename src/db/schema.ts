@@ -1,16 +1,20 @@
 import { sql } from "drizzle-orm";
 import {
   check,
+  index,
   pgEnum,
   pgTable,
   text,
   timestamp,
   uuid,
-  index,
 } from "drizzle-orm/pg-core";
 
 export const userRole = pgEnum("user_role", ["admin", "author"]);
 export const userStatus = pgEnum("user_status", ["active", "disabled"]);
+export const postReportStatus = pgEnum("post_report_status", [
+  "open",
+  "resolved",
+]);
 
 export const users = pgTable(
   "users",
@@ -65,9 +69,48 @@ export const posts = pgTable(
       withTimezone: true,
       mode: "date",
     }),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" })
+      .notNull()
+      .default(sql`now()`),
     updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" })
       .notNull()
       .default(sql`now()`),
   },
-  (table) => [index("posts_author_id_idx").on(table.authorId)],
+  (table) => [
+    index("posts_author_id_idx").on(table.authorId),
+    index("posts_author_id_created_at_idx").on(table.authorId, table.createdAt),
+  ],
+);
+
+export const postReports = pgTable(
+  "post_reports",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    postId: uuid("post_id")
+      .notNull()
+      .references(() => posts.id, { onDelete: "cascade" }),
+    reason: text("reason").notNull(),
+    details: text("details").notNull().default(""),
+    reporterEmail: text("reporter_email"),
+    reporterIpHash: text("reporter_ip_hash").notNull(),
+    status: postReportStatus("status").notNull().default("open"),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (table) => [
+    index("post_reports_status_created_at_idx").on(
+      table.status,
+      table.createdAt,
+    ),
+    index("post_reports_ip_hash_created_at_idx").on(
+      table.reporterIpHash,
+      table.createdAt,
+    ),
+    index("post_reports_post_id_ip_hash_created_at_idx").on(
+      table.postId,
+      table.reporterIpHash,
+      table.createdAt,
+    ),
+  ],
 );
